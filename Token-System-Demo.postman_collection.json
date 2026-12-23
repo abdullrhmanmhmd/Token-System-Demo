@@ -1,0 +1,828 @@
+{
+  "info": {
+    "name": "Sentinel AI Security Assessment Platform v2",
+    "description": "Manual API walkthrough. Run the Research assessment folder in order. Poll status until COMPLETED before fetching report/PDF. Live mode requires the isolated local DVWA lab; do not point it at other sites. Service-only ledger calls are separate and require a trusted service key.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "demoEmail",
+      "value": ""
+    },
+    {
+      "key": "demoPassword",
+      "value": "DemoPassw0rd!"
+    },
+    {
+      "key": "assessmentKey",
+      "value": ""
+    },
+    {
+      "key": "assessmentId",
+      "value": ""
+    },
+    {
+      "key": "reportId",
+      "value": ""
+    },
+    {
+      "key": "liveKey",
+      "value": ""
+    },
+    {
+      "key": "liveAssessmentId",
+      "value": ""
+    },
+    {
+      "key": "insufficientKey",
+      "value": ""
+    },
+    {
+      "key": "independentReserveKey",
+      "value": ""
+    },
+    {
+      "key": "independentReservationId",
+      "value": ""
+    },
+    {
+      "key": "settlementKey",
+      "value": ""
+    },
+    {
+      "key": "serviceKey",
+      "value": ""
+    },
+    {
+      "key": "failureReserveKey",
+      "value": ""
+    },
+    {
+      "key": "failureReservationId",
+      "value": ""
+    },
+    {
+      "key": "releaseKey",
+      "value": ""
+    },
+    {
+      "key": "cancelAssessmentId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1 Research assessment walkthrough",
+      "description": "Send in order. Send Poll status repeatedly until COMPLETED before requesting the report or PDF. This reads actual completed research evidence and charges only after a saved report.",
+      "item": [
+        {
+          "name": "01 Register a fresh user",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('demoEmail', `sentinel-${Date.now()}@example.test`);",
+                  "pm.collectionVariables.set('assessmentKey', pm.variables.replaceIn('{{$guid}}'));",
+                  "pm.collectionVariables.set('liveKey', pm.variables.replaceIn('{{$guid}}'));",
+                  "pm.collectionVariables.set('insufficientKey', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('new account created', () => pm.expect(pm.response.code).to.equal(201));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('token', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "02 Read starting wallet",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('100 starting tokens', () => { pm.expect(pm.response.code).to.equal(200); pm.expect(pm.response.json().balance).to.equal(100); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tokens/me"
+          }
+        },
+        {
+          "name": "03 Read category pricing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('server pricing', () => { pm.expect(pm.response.code).to.equal(200); pm.expect(pm.response.json().base_cost).to.equal(2); pm.expect(pm.response.json().category_cost).to.equal(4); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/tokens/pricing"
+          }
+        },
+        {
+          "name": "04 Inspect research evidence and live availability",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/assessments/evidence"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('catalog returned', () => { pm.expect(pm.response.code).to.equal(200); pm.expect(pm.response.json()).to.have.property('categories'); pm.expect(pm.response.json()).to.have.property('live'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 Estimate SQL injection (6 tokens)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categories\": [\n    \"sqli\"\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/tokens/estimate"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SQLi costs 6', () => { pm.expect(pm.response.code).to.equal(200); pm.expect(pm.response.json().cost).to.equal(6); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 Start research assessment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categories\": [\n    \"sqli\"\n  ],\n  \"mode\": \"research\",\n  \"idempotency_key\": \"{{assessmentKey}}\"\n}"
+            },
+            "url": "{{baseUrl}}/assessments"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('assessment accepted', () => pm.expect(pm.response.code).to.equal(202));",
+                  "if (pm.response.code === 202) { const body = pm.response.json(); pm.collectionVariables.set('assessmentId', body.id); pm.test('cost reserved by server', () => pm.expect(body.token_cost).to.equal(6)); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 Retry same request key (no second charge)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categories\": [\n    \"sqli\"\n  ],\n  \"mode\": \"research\",\n  \"idempotency_key\": \"{{assessmentKey}}\"\n}"
+            },
+            "url": "{{baseUrl}}/assessments"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('same assessment returned', () => { pm.expect(pm.response.code).to.equal(202); pm.expect(pm.response.json().id).to.equal(pm.collectionVariables.get('assessmentId')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 Poll saved processing status until COMPLETED",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/assessments/{{assessmentId}}/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status returned', () => pm.expect(pm.response.code).to.equal(200));",
+                  "if (pm.response.code === 200) { const body = pm.response.json(); console.log('Assessment status:', body.status, 'stage:', body.stage); if (body.report_id) pm.collectionVariables.set('reportId', body.report_id); pm.test('persisted stage events', () => pm.expect(body.events).to.be.an('array')); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 Get saved report JSON (after completion)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/assessments/{{assessmentId}}/report"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('saved research report', () => { pm.expect(pm.response.code).to.equal(200); const body = pm.response.json(); pm.expect(body.mode).to.equal('research'); pm.expect(body.evidence.kind).to.equal('historical_research'); pm.expect(body.tokens_spent).to.equal(6); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 Download saved PDF (after completion)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/assessments/{{assessmentId}}/report/pdf"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PDF returned', () => { pm.expect(pm.response.code).to.equal(200); pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 Read wallet after successful report",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tokens/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('one 6-token charge', () => { pm.expect(pm.response.code).to.equal(200); pm.expect(pm.response.json().balance).to.equal(94); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 Read linked token history",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tokens/history"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('history returned', () => { pm.expect(pm.response.code).to.equal(200); pm.expect(pm.response.json().items).to.be.an('array'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 List my assessments",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/assessments"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('assessment history returned', () => pm.expect(pm.response.code).to.equal(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 Read one assessment",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/assessments/{{assessmentId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('same owned assessment', () => { pm.expect(pm.response.code).to.equal(200); pm.expect(pm.response.json().id).to.equal(pm.collectionVariables.get('assessmentId')); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 Local PPO Live Assessment",
+      "description": "Start Docker Desktop and `docker compose -f docker-compose.live.yml up -d --build`; first visit http://127.0.0.1:8081/setup.php and select Create / Reset Database. Confirm local lab and saved PPO bundle readiness before starting. This example uses the trained SQLi expert at DVWA security high and is limited to the isolated loopback lab. Poll until complete; inspect the saved report and linked token history. The earlier fixed-probe result is not evidence of PPO inference.",
+      "item": [
+        {
+          "name": "Check local lab and PPO model readiness",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/assessments/evidence"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('availability reported', () => { pm.expect(pm.response.code).to.equal(200); pm.expect(pm.response.json().live).to.have.property('available'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start PPO-driven SQLi assessment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categories\": [\n    \"sqli\"\n  ],\n  \"mode\": \"live\",\n  \"idempotency_key\": \"{{liveKey}}\"\n}"
+            },
+            "url": "{{baseUrl}}/assessments"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('live request accepted when lab is ready', () => pm.expect(pm.response.code).to.equal(202));",
+                  "if (pm.response.code === 202) pm.collectionVariables.set('liveAssessmentId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Poll live status",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/assessments/{{liveAssessmentId}}/status"
+          }
+        },
+        {
+          "name": "Get live report after completion",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/assessments/{{liveAssessmentId}}/report"
+          }
+        },
+        {
+          "name": "Download live PDF after completion",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/assessments/{{liveAssessmentId}}/report/pdf"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 Negative and read-only checks",
+      "description": "Manual checks. An insufficient-balance attempt requires an account whose available balance is below the selected cost; it must not create an assessment.",
+      "item": [
+        {
+          "name": "Reject duplicate categories",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categories\": [\n    \"sqli\",\n    \"sqli\"\n  ],\n  \"mode\": \"research\",\n  \"idempotency_key\": \"{{$guid}}\"\n}"
+            },
+            "url": "{{baseUrl}}/assessments"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('duplicate category rejected', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject empty assessment selection",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categories\": [],\n  \"mode\": \"research\",\n  \"idempotency_key\": \"{{$guid}}\"\n}"
+            },
+            "url": "{{baseUrl}}/assessments"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('empty assessment rejected', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject key reused with different categories",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categories\": [\n    \"xss\"\n  ],\n  \"mode\": \"research\",\n  \"idempotency_key\": \"{{assessmentKey}}\"\n}"
+            },
+            "url": "{{baseUrl}}/assessments"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('idempotency conflict', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Insufficient balance (run only when available < 10)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categories\": [\n    \"sqli\",\n    \"xss\"\n  ],\n  \"mode\": \"research\",\n  \"idempotency_key\": \"{{insufficientKey}}\"\n}"
+            },
+            "url": "{{baseUrl}}/assessments"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('insufficient balance', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Historical Research Analytics index (no charge)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reports"
+          }
+        },
+        {
+          "name": "Preview empty selection costs zero",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categories\": []\n}"
+            },
+            "url": "{{baseUrl}}/tokens/estimate"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('empty preview is free', () => { pm.expect(pm.response.code).to.equal(200); pm.expect(pm.response.json().cost).to.equal(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login existing demo user",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) pm.collectionVariables.set('token', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel a pending assessment (set cancelAssessmentId first)",
+          "description": "Create a separate assessment and set cancelAssessmentId to its ID while it is pending. A completed or failed assessment returns 409.",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/assessments/{{cancelAssessmentId}}/cancel"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 Independent ledger integration (trusted server only)",
+      "description": "For a teammate's separate assessment worker, not the built-in /assessments workflow. Keep serviceKey private. Assessment-managed reservations reject external settlement.",
+      "item": [
+        {
+          "name": "Reserve independent token hold",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categories\": [\n    \"xss\"\n  ],\n  \"idempotency_key\": \"{{independentReserveKey}}\"\n}"
+            },
+            "url": "{{baseUrl}}/tokens/reserve"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('independentReserveKey')) pm.collectionVariables.set('independentReserveKey', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) pm.collectionVariables.set('independentReservationId', pm.response.json().reservation_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Commit independent hold with report ID",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Service-Key",
+                "value": "{{serviceKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservation_id\": \"{{independentReservationId}}\",\n  \"idempotency_key\": \"{{settlementKey}}\",\n  \"report_id\": \"external-worker-report-id\"\n}"
+            },
+            "url": "{{baseUrl}}/tokens/commit"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('settlementKey')) pm.collectionVariables.set('settlementKey', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reserve a separate hold for failure",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categories\": [\n    \"sqli\"\n  ],\n  \"idempotency_key\": \"{{failureReserveKey}}\"\n}"
+            },
+            "url": "{{baseUrl}}/tokens/reserve"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('failureReserveKey')) pm.collectionVariables.set('failureReserveKey', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) pm.collectionVariables.set('failureReservationId', pm.response.json().reservation_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Release a different independent hold on failure",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Service-Key",
+                "value": "{{serviceKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservation_id\": \"{{failureReservationId}}\",\n  \"idempotency_key\": \"{{releaseKey}}\"\n}"
+            },
+            "url": "{{baseUrl}}/tokens/release"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('releaseKey')) pm.collectionVariables.set('releaseKey', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

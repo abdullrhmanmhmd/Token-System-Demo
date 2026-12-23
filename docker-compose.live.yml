@@ -1,0 +1,41 @@
+name: sentinel-ai-live-lab
+
+services:
+  dvwa:
+    image: sentinel-ai-dvwa:logged
+    build:
+      context: ../waf_rl_demo/target_logging
+      args:
+        DVWA_IMAGE: ${DVWA_IMAGE:-vulnerables/web-dvwa@sha256:dae203fe11646a86937bf04db0079adef295f426da68a92b40e3b181f337daa7}
+    environment:
+      DVWA_RL_LOG_PATH: /var/log/dvwa-rl/requests.jsonl
+    volumes:
+      - ./backend/data/live-logs:/var/log/dvwa-rl
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/login.php') === false ? 1 : 0);"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    networks: [lab]
+
+  waf:
+    image: ${WAF_IMAGE:-owasp/modsecurity-crs@sha256:7698c48a41a43138ae317feeec964d1515b861cc1d9e50617bc1cdfe9f314e1d}
+    environment:
+      BACKEND: http://dvwa:80
+      SERVER_NAME: localhost
+      PORT: "8080"
+      MODSEC_RULE_ENGINE: "on"
+      PARANOIA: "1"
+      BLOCKING_PARANOIA: "1"
+      ANOMALY_INBOUND: "25"
+      ANOMALY_OUTBOUND: "4"
+    depends_on:
+      dvwa:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8081:8080"
+    networks: [lab]
+
+networks:
+  lab:

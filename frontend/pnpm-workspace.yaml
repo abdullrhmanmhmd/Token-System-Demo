@@ -1,0 +1,6 @@
+packages:
+  - .
+storeDir: .pnpm-store
+allowBuilds:
+  esbuild: true
+  core-js: false
